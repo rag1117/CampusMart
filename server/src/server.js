@@ -7,7 +7,7 @@ import productRoutes from './routes/products.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
-const port = process.env.PORT || 5000;
+const port = process.env.PORT || 5001;
 
 const clientOrigin = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
 
