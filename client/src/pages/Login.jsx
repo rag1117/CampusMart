@@ -39,11 +39,11 @@ export default function Login() {
     <div className="container page-padding auth-page">
       <div className="auth-card card">
         <h1>Log in</h1>
-        <p className="muted">Use your CampusMart student account.</p>
+        <p className="muted">Use the student email generated when you registered.</p>
         <ErrorMessage message={error} />
         <form onSubmit={handleSubmit} className="stack-form">
           <label>
-            Email
+            Student email
             <input
               type="email"
               value={email}

@@ -14,7 +14,17 @@ export function errorHandler(err, req, res, next) {
   }
 
   if (err.code === 11000) {
-    return res.status(409).json({ message: 'Duplicate value — email may already be registered' });
+    const field = Object.keys(err.keyPattern || err.keyValue || {})[0];
+
+    if (field === 'sapId') {
+      return res.status(409).json({ message: 'SAP ID already registered' });
+    }
+
+    if (field === 'email') {
+      return res.status(409).json({ message: 'Email already registered' });
+    }
+
+    return res.status(409).json({ message: 'Duplicate value' });
   }
 
   if (err.name === 'CastError') {
@@ -22,7 +32,11 @@ export function errorHandler(err, req, res, next) {
   }
 
   const status = err.statusCode || 500;
-  const message = err.message || 'Internal server error';
+  let message = err.message || 'Internal server error';
+
+  if (/JWT_SECRET|mongodb(\+srv)?:\/\//i.test(message)) {
+    message = 'Server configuration error';
+  }
 
   res.status(status).json({ message });
 }

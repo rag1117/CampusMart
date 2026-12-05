@@ -32,12 +32,12 @@ export default function Home() {
         <div className="hero-panel">
           <h2>How it works</h2>
           <ol className="steps-list">
-            <li>Create a student account with your email.</li>
+            <li>Create a UPES account. Your student email is generated from your name and SAP ID.</li>
             <li>Post items you want to sell or browse what others listed.</li>
             <li>Use the contact email on a listing to coordinate pickup.</li>
           </ol>
           <p className="muted small">
-            Note: Registration verifies your email only — not official college enrollment.
+            Note: The generated address follows the UPES student email pattern. It does not verify that you control that inbox.
           </p>
         </div>
       </div>

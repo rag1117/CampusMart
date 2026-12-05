@@ -423,7 +423,7 @@ textarea {
 }
 
 .auth-card {
-  width: min(420px, 100%);
+  width: min(480px, 100%);
 }
 
 .stack-form {
@@ -435,6 +435,28 @@ textarea {
 .auth-switch {
   margin-top: 1rem;
   font-size: 0.9rem;
+}
+
+.field-hint {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.field-error {
+  color: var(--danger);
+  font-weight: 500;
+  font-size: 0.8rem;
+}
+
+input[readonly] {
+  background: #f3f5f8;
+  color: var(--text);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .form-card {

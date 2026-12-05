@@ -17,6 +17,13 @@ const userSchema = new mongoose.Schema(
       trim: true,
       match: [/^\S+@\S+\.\S+$/, 'Please enter a valid email'],
     },
+    sapId: {
+      type: String,
+      trim: true,
+      unique: true,
+      sparse: true,
+      match: [/^(5900|5001)\d{4}$/, 'SAP ID must be 8 digits starting with 5900 or 5001'],
+    },
     password: {
       type: String,
       required: [true, 'Password is required'],
@@ -32,6 +39,13 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+userSchema.set('toJSON', {
+  transform(_doc, ret) {
+    delete ret.password;
+    return ret;
+  },
+});
 
 // Hash password before saving (only when password field changed).
 userSchema.pre('save', async function hashPasswordBeforeSave() {

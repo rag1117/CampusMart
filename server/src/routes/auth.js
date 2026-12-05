@@ -1,18 +1,11 @@
 import express from 'express';
-import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { requireAuth } from '../middleware/auth.js';
+import { createToken } from '../utils/token.js';
+import { validateRegistrationPayload } from '../../../shared/studentIdentity.js';
 
 const router = express.Router();
-
-function createToken(userId) {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    throw new Error('JWT_SECRET is not configured');
-  }
-  return jwt.sign({ userId }, secret, { expiresIn: '7d' });
-}
 
 function sanitizeUser(user) {
   return {
@@ -20,32 +13,37 @@ function sanitizeUser(user) {
     name: user.name,
     email: user.email,
     college: user.college,
+    sapId: user.sapId || '',
   };
 }
 
 router.post(
   '/register',
   asyncHandler(async (req, res) => {
-    const { name, email, password, college } = req.body;
+    const validation = validateRegistrationPayload(req.body);
 
-    if (!name || !email || !password) {
-      return res.status(400).json({ message: 'Name, email, and password are required' });
+    if (!validation.ok) {
+      return res.status(400).json({ message: validation.errors.join(' ') });
     }
 
-    if (password.length < 6) {
-      return res.status(400).json({ message: 'Password must be at least 6 characters' });
+    const { name, sapId, college, email, password } = validation.value;
+
+    const existingSap = await User.findOne({ sapId });
+    if (existingSap) {
+      return res.status(409).json({ message: 'SAP ID already registered' });
     }
 
-    const existing = await User.findOne({ email: email.toLowerCase() });
-    if (existing) {
+    const existingEmail = await User.findOne({ email });
+    if (existingEmail) {
       return res.status(409).json({ message: 'Email already registered' });
     }
 
     const user = await User.create({
-      name: name.trim(),
-      email: email.trim(),
+      name,
+      sapId,
+      college,
+      email,
       password,
-      college: college ? college.trim() : '',
     });
 
     const token = createToken(user._id);
@@ -66,7 +64,7 @@ router.post(
       return res.status(400).json({ message: 'Email and password are required' });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
+    const user = await User.findOne({ email: String(email).toLowerCase() }).select('+password');
 
     if (!user) {
       return res.status(401).json({ message: 'Invalid email or password' });

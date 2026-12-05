@@ -2,7 +2,7 @@
  * Manual API smoke test — run while the server is already listening.
  * Usage: API_BASE=http://localhost:5001/api node src/scripts/smoke-api.js
  */
-const base = process.env.API_BASE || 'http://localhost:5000/api';
+const base = process.env.API_BASE || 'http://localhost:5001/api';
 
 async function request(path, options = {}) {
   const { headers: extraHeaders = {}, ...rest } = options;
@@ -90,6 +90,6 @@ async function run() {
 
 run().catch((err) => {
   console.error('Smoke test error:', err.message);
-  console.error('Is the server running? Set API_BASE if not on port 5000.');
+  console.error('Is the server running? Set API_BASE if not on port 5001.');
   process.exit(1);
 });
