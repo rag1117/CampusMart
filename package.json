@@ -4,8 +4,11 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "predev": "npm install --prefix client --no-audit --no-fund",
     "dev": "npm run dev --prefix client",
+    "prebuild": "npm install --prefix client --no-audit --no-fund",
     "build": "npm run build --prefix client",
+    "prepreview": "npm install --prefix client --no-audit --no-fund",
     "preview": "npm run preview --prefix client",
     "install:all": "npm install --prefix client && npm install --prefix server"
   }
