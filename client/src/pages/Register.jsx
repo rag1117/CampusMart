@@ -110,10 +110,6 @@ export default function Register() {
     <div className="container page-padding auth-page">
       <div className="auth-card card">
         <h1>Sign up</h1>
-        <p className="muted">
-          CampusMart is for UPES students. Enter your full name, 9-digit SAP ID, and UPES student
-          email to create an account.
-        </p>
         <ErrorMessage message={error} />
         <form onSubmit={handleSubmit} className="stack-form" noValidate>
           <label>

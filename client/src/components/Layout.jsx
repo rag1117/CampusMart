@@ -44,7 +44,7 @@ export default function Layout() {
       </main>
       <footer className="site-footer">
         <div className="container">
-          <p>CampusMart — peer-to-peer marketplace for students. Built for BCA project evaluation.</p>
+          <p>Your campus. Your marketplace. Your community.</p>
         </div>
       </footer>
     </div>

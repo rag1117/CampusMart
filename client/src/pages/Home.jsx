@@ -32,13 +32,10 @@ export default function Home() {
         <div className="hero-panel">
           <h2>How it works</h2>
           <ol className="steps-list">
-            <li>Create a UPES account using your name, SAP ID, and UPES student email.</li>
+            <li>Create your CampusMart account using your name, SAP ID, and UPES student email to connect with fellow students.</li>
             <li>Post items you want to sell or browse what others listed.</li>
             <li>Use the contact email on a listing to coordinate pickup.</li>
           </ol>
-          <p className="muted small">
-            Note: Registration checks your UPES student details for consistency and does not verify inbox ownership.
-          </p>
         </div>
       </div>
     </section>

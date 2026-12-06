@@ -79,7 +79,6 @@ export default function Products() {
     <div className="container page-padding">
       <header className="page-header">
         <h1>Browse listings</h1>
-        <p className="muted">Search by keyword, category, condition, or price range.</p>
       </header>
 
       <form className="filter-bar card" onSubmit={handleSubmit}>
