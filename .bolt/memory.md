@@ -20,14 +20,15 @@
 ## Decisions, constraints & rationale
 
 - Restyle via shared CSS design system + minimal markup changes; never rebuild from scratch; keep component logic/props intact.
-- Stack: React 18 + Vite SPA, react-router v6, no UI libraries; fetch wrapper (`api/client.js`) with JWT from localStorage; `AuthContext` for login/register/session.
+- Stack: React 18 + Vite SPA in `client/` subfolder (no root-level frontend), react-router v6, no UI libraries; fetch wrapper (`api/client.js`) with JWT from localStorage; `AuthContext` for login/register/session.
+- Monorepo layout quirk: project root has no `package.json`; platform preview requires a start command at root. Added minimal root package forwarding dev/build commands to `client/` (no app logic touched); Vite dev server configured to accept the preview panel's proxied host (allowed host, pinned port).
 - Shared `ProductForm` handles sell/edit with image validation (max 5, 5 MB, JPG/PNG/WEBP), preview grid, Cloudinary deletion via public IDs — preserve as-is.
 - Route table under `Layout`: Home, Products, ProductDetail, Login, Register, Sell, Edit, My Listings, 404; protected pages via `ProtectedRoute`; shared `LoadingMessage`/`ErrorMessage`/`ProductCard`.
 - Known prior issues to fix in redesign: plain flat cards, weak hierarchy, text-only header, duplicate list/grid on My Listings (to be merged into dashboard rows).
-- Build verified passing after foundation + Home work; backend untouched.
+- Build verified passing (both via root scripts and `client/`); backend untouched.
 
 ## Open questions & assumptions
 
 - Assumed one-page-at-a-time rollout; suggested next step: ProductCard + browse (Products) page, then ProductDetail, auth, sell/edit, My Listings, polish pass — order adjustable by user.
-- Not yet visually verified in a browser; awaiting user check of the running app.
+- Preview fix awaiting user confirmation that the panel now loads; app not yet visually verified in a browser.
 - Browse page plan: sticky search, filter chips/panel, skeleton loaders, refined empty states (not yet confirmed by user).
