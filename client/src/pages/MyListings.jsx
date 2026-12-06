@@ -10,6 +10,7 @@ function MyListingsPage() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [deletingId, setDeletingId] = useState('');
 
   function loadMine() {
     setLoading(true);
@@ -23,6 +24,25 @@ function MyListingsPage() {
   useEffect(function fetchMineOnMount() {
     loadMine();
   }, []);
+
+  async function handleDelete(productId, title) {
+    const confirmed = window.confirm(`Delete "${title}" permanently?`);
+    if (!confirmed) {
+      return;
+    }
+
+    setDeletingId(productId);
+    setError('');
+
+    try {
+      await apiRequest(`/products/${productId}`, { method: 'DELETE' });
+      setProducts((prev) => prev.filter((item) => item._id !== productId));
+    } catch (err) {
+      setError(err.message || 'Could not delete listing');
+    } finally {
+      setDeletingId('');
+    }
+  }
 
   return (
     <div className="container page-padding">
@@ -57,9 +77,19 @@ function MyListingsPage() {
             {products.map((product) => (
               <li key={product._id}>
                 <span>{product.title}</span>
-                <Link to={`/edit/${product._id}`} className="btn btn-ghost small">
-                  Edit
-                </Link>
+                <div className="manage-actions">
+                  <Link to={`/edit/${product._id}`} className="btn btn-ghost small">
+                    Edit
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn-danger small"
+                    onClick={() => handleDelete(product._id, product.title)}
+                    disabled={deletingId === product._id}
+                  >
+                    {deletingId === product._id ? 'Deleting...' : 'Delete'}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

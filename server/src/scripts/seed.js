@@ -11,7 +11,7 @@ const sampleProducts = [
     price: 350,
     category: 'Books',
     condition: 'Good',
-    imageUrl: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400',
+    images: [],
   },
   {
     title: 'USB-C Laptop Charger 65W',
@@ -19,7 +19,7 @@ const sampleProducts = [
     price: 800,
     category: 'Electronics',
     condition: 'Like New',
-    imageUrl: 'https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=400',
+    images: [],
   },
   {
     title: 'Study Desk Lamp',
@@ -27,7 +27,7 @@ const sampleProducts = [
     price: 450,
     category: 'Furniture',
     condition: 'Good',
-    imageUrl: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=400',
+    images: [],
   },
 ];
 

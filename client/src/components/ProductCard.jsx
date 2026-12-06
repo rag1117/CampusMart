@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { getPrimaryProductImage, getProductImages } from '../utils/productImages.js';
 
 function formatPrice(amount) {
   return new Intl.NumberFormat('en-IN', {
@@ -9,15 +10,15 @@ function formatPrice(amount) {
 }
 
 export default function ProductCard({ product }) {
-  const imageSrc =
-    product.imageUrl ||
-    'https://images.unsplash.com/photo-1556745753-b290d2f040cb?w=400&auto=format&fit=crop';
+  const imageSrc = getPrimaryProductImage(product);
+  const imageCount = getProductImages(product).length;
 
   return (
     <article className="product-card">
       <Link to={`/products/${product._id}`} className="product-card-link">
         <div className="product-card-image-wrap">
-          <img src={imageSrc} alt="" loading="lazy" />
+          <img src={imageSrc} alt={product.title || 'Listing photo'} loading="lazy" />
+          {imageCount > 1 && <span className="image-count-badge">{imageCount} photos</span>}
         </div>
         <div className="product-card-body">
           <h3>{product.title}</h3>

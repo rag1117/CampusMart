@@ -39,7 +39,7 @@ export default function Login() {
     <div className="container page-padding auth-page">
       <div className="auth-card card">
         <h1>Log in</h1>
-        <p className="muted">Use the student email generated when you registered.</p>
+        <p className="muted">Use the UPES student email you registered with.</p>
         <ErrorMessage message={error} />
         <form onSubmit={handleSubmit} className="stack-form">
           <label>

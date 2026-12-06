@@ -3,58 +3,112 @@ import test from 'node:test';
 import {
   COLLEGE_NAME,
   extractFirstName,
-  generateStudentEmail,
+  GENERIC_IDENTITY_ERROR,
   isValidSapId,
   normalizeFullName,
   SAP_ID_PATTERN,
   validateRegistrationPayload,
-} from '../../../shared/studentIdentity.js';
+} from './studentIdentity.js';
 
-test('SAP ID pattern accepts only 5900xxxx and 5001xxxx', () => {
-  assert.equal(SAP_ID_PATTERN.source, '^(5900|5001)\\d{4}$');
-  assert.equal(isValidSapId('59001234'), true);
-  assert.equal(isValidSapId('50012345'), true);
-  for (const value of ['12345678', '5900123', '590012345', '5900ABCD', '50001234', '60001234', '']) {
-    assert.equal(isValidSapId(value), false, value);
-  }
-});
-
-test('first name is case-insensitive and whitespace is normalized', () => {
-  assert.equal(normalizeFullName('  ANURAG   Dharkoti  '), 'ANURAG Dharkoti');
-  assert.equal(normalizeFullName('   '), '');
-  for (const name of ['ANURAG Dharkoti', 'Anurag Dharkoti', 'anurag Dharkoti']) {
-    assert.equal(extractFirstName(name), 'anurag');
-    assert.equal(generateStudentEmail(name, '59001234'), 'anurag.1234@stu.upes.ac.in');
-  }
-  assert.equal(generateStudentEmail('ADITI Purohit', '59001234'), 'aditi.1234@stu.upes.ac.in');
-  assert.equal(generateStudentEmail('Anurag Dharkoti', '50012345'), 'anurag.2345@stu.upes.ac.in');
-});
-
-test('registration payload rejects unsafe or incomplete input', () => {
-  const valid = {
-    name: ' Anurag   Dharkoti ',
-    sapId: '59001234',
+function basePayload(overrides = {}) {
+  return {
+    name: 'Anurag Chandra Dharkoti',
+    sapId: '590016341',
     college: COLLEGE_NAME,
-    email: 'anurag.1234@stu.upes.ac.in',
+    email: 'anurag.16341@stu.upes.ac.in',
     password: 'secret1',
     confirmPassword: 'secret1',
-    role: undefined,
+    ...overrides,
   };
+}
 
-  const accepted = validateRegistrationPayload(valid);
-  assert.equal(accepted.ok, true);
-  assert.equal(accepted.value.name, 'Anurag Dharkoti');
-  assert.equal(accepted.value.college, 'UPES');
-  assert.equal(accepted.value.email, 'anurag.1234@stu.upes.ac.in');
+test('SAP ID pattern accepts only 9-digit 5900xxxxx and 500xxxxxx formats', () => {
+  assert.equal(SAP_ID_PATTERN.source, '^(5900\\d{5}|500\\d{6})$');
 
-  assert.equal(validateRegistrationPayload({ ...valid, name: '   ' }).ok, false);
-  assert.equal(validateRegistrationPayload({ ...valid, sapId: '12345678' }).ok, false);
-  assert.equal(validateRegistrationPayload({ ...valid, college: 'Other College' }).ok, false);
-  assert.equal(validateRegistrationPayload({ ...valid, email: 'person@evil.test' }).ok, false);
-  assert.equal(
-    validateRegistrationPayload({ ...valid, password: 'secret1', confirmPassword: 'other' }).ok,
-    false
-  );
-  assert.equal(validateRegistrationPayload({ ...valid, password: '' }).ok, false);
-  assert.equal(validateRegistrationPayload({ ...valid, role: 'admin' }).ok, false);
+  for (const valid of ['590016341', '500123456', '500987654', '590000000', '500000000']) {
+    assert.equal(isValidSapId(valid), true, valid);
+  }
+
+  for (const invalid of [
+    '59001234', // old 8-digit
+    '50012345', // old 8-digit
+    '5900123456', // 10-digit
+    '5001234567', // 10-digit
+    '590116341', // unsupported prefix
+    '501123456', // unsupported prefix
+    '600012345', // unsupported prefix
+    '123456789',
+    '59001234A',
+    '5900123',
+    '',
+  ]) {
+    assert.equal(isValidSapId(invalid), false, invalid);
+  }
+});
+
+test('first name extraction and whitespace normalization are case-insensitive', () => {
+  assert.equal(normalizeFullName('  ANURAG   Chandra  Dharkoti  '), 'ANURAG Chandra Dharkoti');
+  assert.equal(normalizeFullName('   '), '');
+  assert.equal(extractFirstName('ANURAG Dharkoti'), 'anurag');
+  assert.equal(extractFirstName('Anurag Dharkoti'), 'anurag');
+  assert.equal(extractFirstName('anurag Dharkoti'), 'anurag');
+});
+
+test('registration accepts valid 9-digit SAP IDs and case variations', () => {
+  for (const sapId of ['590016341', '500123456', '500999888']) {
+    const suffix = sapId.slice(-5);
+    for (const [name, email] of [
+      ['Anurag Chandra Dharkoti', `anurag.${suffix}@stu.upes.ac.in`],
+      ['ANURAG Chandra Dharkoti', `anurag.${suffix}@stu.upes.ac.in`],
+      ['anurag chandra dharkoti', `Anurag.${suffix}@STU.UPES.AC.IN`],
+      ['  Anurag   Dharkoti ', `  ANURAG.${suffix}@stu.upes.ac.in  `],
+    ]) {
+      const result = validateRegistrationPayload(basePayload({ name, sapId, email }));
+      assert.equal(result.ok, true, `${sapId} / ${name} / ${email}: ${result.errors.join('; ')}`);
+      assert.equal(result.value.email, `anurag.${suffix}@stu.upes.ac.in`);
+      assert.equal(result.value.college, 'UPES');
+    }
+  }
+});
+
+test('registration rejects invalid SAP IDs, mismatched identity, and bad domains with generic error', () => {
+  const invalidIdentityCases = [
+    basePayload({ sapId: '59001234', email: 'anurag.01234@stu.upes.ac.in' }), // 8-digit
+    basePayload({ sapId: '50012345', email: 'anurag.12345@stu.upes.ac.in' }), // 8-digit
+    basePayload({ sapId: '5900163410', email: 'anurag.63410@stu.upes.ac.in' }), // 10-digit
+    basePayload({ sapId: '590116341', email: 'anurag.16341@stu.upes.ac.in' }), // bad prefix
+    basePayload({ sapId: '501123456', email: 'anurag.23456@stu.upes.ac.in' }), // bad prefix
+    basePayload({ email: 'anurag.16340@stu.upes.ac.in' }), // wrong last 5 SAP digits
+    basePayload({ email: 'anurag.6341@stu.upes.ac.in' }), // old 4 digits
+    basePayload({ email: 'rahul.16341@stu.upes.ac.in' }), // wrong first name
+    basePayload({ email: 'anuragchandra.16341@stu.upes.ac.in' }), // full name instead of first
+    basePayload({ email: 'anurag16341@stu.upes.ac.in' }), // missing separator
+    basePayload({ email: 'anurag.16341@gmail.com' }), // gmail
+    basePayload({ email: 'anurag.16341@upes.ac.in' }), // wrong UPES domain
+    basePayload({ email: 'anurag.16341@fake-stu.upes.ac.in' }), // lookalike domain
+    basePayload({ email: 'anurag.16341@stu.upes.ac.in.evil.com' }), // lookalike domain
+    basePayload({ email: 'not-an-email' }), // invalid syntax
+    basePayload({ email: 'anurag.16341@' }), // invalid syntax
+    basePayload({ email: 'anurag 16341@stu.upes.ac.in' }), // whitespace in email
+    basePayload({ college: 'Other College' }), // wrong college
+    basePayload({ name: '12345 Dharkoti' }), // non-alpha first name
+  ];
+
+  for (const payload of invalidIdentityCases) {
+    const result = validateRegistrationPayload(payload);
+    assert.equal(result.ok, false, JSON.stringify(payload));
+    assert.deepEqual(result.errors, [GENERIC_IDENTITY_ERROR]);
+    assert.doesNotMatch(result.errors.join(' '), /last 5|first name must|5900|500|stu\.upes/i);
+  }
+});
+
+test('registration rejects missing fields, password issues, and role escalation', () => {
+  assert.equal(validateRegistrationPayload(basePayload({ name: '   ' })).ok, false);
+  assert.equal(validateRegistrationPayload(basePayload({ sapId: '' })).ok, false);
+  assert.equal(validateRegistrationPayload(basePayload({ email: '' })).ok, false);
+  assert.equal(validateRegistrationPayload(basePayload({ password: '' })).ok, false);
+  assert.equal(validateRegistrationPayload(basePayload({ password: '12345', confirmPassword: '12345' })).ok, false);
+  assert.equal(validateRegistrationPayload(basePayload({ confirmPassword: 'other' })).ok, false);
+  assert.equal(validateRegistrationPayload(basePayload({ role: 'admin' })).ok, false);
+  assert.equal(validateRegistrationPayload(basePayload({ isAdmin: true })).ok, false);
 });

@@ -3,9 +3,7 @@ import { User } from '../models/User.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { requireAuth } from '../middleware/auth.js';
 import { createToken } from '../utils/token.js';
-import { validateRegistrationPayload } from '../../../shared/studentIdentity.js';
-
-const router = express.Router();
+import { validateRegistrationPayload } from '../utils/studentIdentity.js';
 
 function sanitizeUser(user) {
   return {
@@ -17,80 +15,88 @@ function sanitizeUser(user) {
   };
 }
 
-router.post(
-  '/register',
-  asyncHandler(async (req, res) => {
-    const validation = validateRegistrationPayload(req.body);
+export function createAuthRouter({ UserModel = User, authMiddleware = requireAuth } = {}) {
+  const router = express.Router();
 
-    if (!validation.ok) {
-      return res.status(400).json({ message: validation.errors.join(' ') });
-    }
+  router.post(
+    '/register',
+    asyncHandler(async (req, res) => {
+      const validation = validateRegistrationPayload(req.body);
 
-    const { name, sapId, college, email, password } = validation.value;
+      if (!validation.ok) {
+        return res.status(400).json({ message: validation.errors.join(' ') });
+      }
 
-    const existingSap = await User.findOne({ sapId });
-    if (existingSap) {
-      return res.status(409).json({ message: 'SAP ID already registered' });
-    }
+      const { name, sapId, college, email, password } = validation.value;
 
-    const existingEmail = await User.findOne({ email });
-    if (existingEmail) {
-      return res.status(409).json({ message: 'Email already registered' });
-    }
+      const existingSap = await UserModel.findOne({ sapId });
+      if (existingSap) {
+        return res.status(409).json({ message: 'SAP ID already registered' });
+      }
 
-    const user = await User.create({
-      name,
-      sapId,
-      college,
-      email,
-      password,
-    });
+      const existingEmail = await UserModel.findOne({ email });
+      if (existingEmail) {
+        return res.status(409).json({ message: 'Email already registered' });
+      }
 
-    const token = createToken(user._id);
+      const user = await UserModel.create({
+        name,
+        sapId,
+        college,
+        email,
+        password,
+      });
 
-    res.status(201).json({
-      token,
-      user: sanitizeUser(user),
-    });
-  })
-);
+      const token = createToken(user._id);
 
-router.post(
-  '/login',
-  asyncHandler(async (req, res) => {
-    const { email, password } = req.body;
+      res.status(201).json({
+        token,
+        user: sanitizeUser(user),
+      });
+    })
+  );
 
-    if (!email || !password) {
-      return res.status(400).json({ message: 'Email and password are required' });
-    }
+  router.post(
+    '/login',
+    asyncHandler(async (req, res) => {
+      const { email, password } = req.body;
 
-    const user = await User.findOne({ email: String(email).toLowerCase() }).select('+password');
+      if (!email || !password) {
+        return res.status(400).json({ message: 'Email and password are required' });
+      }
 
-    if (!user) {
-      return res.status(401).json({ message: 'Invalid email or password' });
-    }
+      const user = await UserModel.findOne({ email: String(email).toLowerCase() }).select(
+        '+password'
+      );
 
-    const passwordMatches = await user.comparePassword(password);
+      if (!user) {
+        return res.status(401).json({ message: 'Invalid email or password' });
+      }
 
-    if (!passwordMatches) {
-      return res.status(401).json({ message: 'Invalid email or password' });
-    }
+      const passwordMatches = await user.comparePassword(password);
 
-    const token = createToken(user._id);
+      if (!passwordMatches) {
+        return res.status(401).json({ message: 'Invalid email or password' });
+      }
 
-    res.json({
-      token,
-      user: sanitizeUser(user),
-    });
-  })
-);
+      const token = createToken(user._id);
 
-router.get(
-  '/me',
-  requireAuth,
-  asyncHandler(async (req, res) => {
-    res.json({ user: sanitizeUser(req.user) });
-  })
-);
+      res.json({
+        token,
+        user: sanitizeUser(user),
+      });
+    })
+  );
 
-export default router;
+  router.get(
+    '/me',
+    authMiddleware,
+    asyncHandler(async (req, res) => {
+      res.json({ user: sanitizeUser(req.user) });
+    })
+  );
+
+  return router;
+}
+
+export default createAuthRouter();

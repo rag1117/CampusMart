@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { apiRequest } from '../api/client.js';
 import LoadingMessage from '../components/LoadingMessage.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
+import { FALLBACK_PRODUCT_IMAGE, getProductImages } from '../utils/productImages.js';
 
 function formatPrice(amount) {
   return new Intl.NumberFormat('en-IN', {
@@ -15,6 +16,7 @@ function formatPrice(amount) {
 export default function ProductDetail() {
   const { id } = useParams();
   const [product, setProduct] = useState(null);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -25,6 +27,7 @@ export default function ProductDetail() {
       async function load() {
         setLoading(true);
         setError('');
+        setActiveIndex(0);
 
         try {
           const data = await apiRequest(`/products/${id}`);
@@ -70,11 +73,21 @@ export default function ProductDetail() {
     );
   }
 
-  const imageSrc =
-    product.imageUrl ||
-    'https://images.unsplash.com/photo-1556745753-b290d2f040cb?w=800&auto=format&fit=crop';
+  const images = getProductImages(product);
+  const displayImages = images.length > 0 ? images : [{ url: FALLBACK_PRODUCT_IMAGE, publicId: 'fallback' }];
+  const safeIndex = activeIndex < displayImages.length ? activeIndex : 0;
+  const activeImage = displayImages[safeIndex];
+  const hasMultiple = displayImages.length > 1;
   const seller = product.seller;
   const contact = product.contactEmail || seller?.email || '';
+
+  function handlePrev() {
+    setActiveIndex((prev) => (prev === 0 ? displayImages.length - 1 : prev - 1));
+  }
+
+  function handleNext() {
+    setActiveIndex((prev) => (prev === displayImages.length - 1 ? 0 : prev + 1));
+  }
 
   return (
     <div className="container page-padding product-detail">
@@ -82,8 +95,52 @@ export default function ProductDetail() {
         ← Back to listings
       </Link>
       <div className="detail-grid">
-        <div className="detail-image">
-          <img src={imageSrc} alt="" />
+        <div className="detail-gallery">
+          <div className="detail-image">
+            <img
+              src={activeImage.url}
+              alt={`${product.title} — photo ${safeIndex + 1} of ${displayImages.length}`}
+            />
+            {hasMultiple && (
+              <>
+                <button
+                  type="button"
+                  className="gallery-nav gallery-prev"
+                  onClick={handlePrev}
+                  aria-label="Previous photo"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  className="gallery-nav gallery-next"
+                  onClick={handleNext}
+                  aria-label="Next photo"
+                >
+                  ›
+                </button>
+                <span className="gallery-counter">
+                  {safeIndex + 1} / {displayImages.length}
+                </span>
+              </>
+            )}
+          </div>
+          {hasMultiple && (
+            <div className="gallery-thumbs" role="list" aria-label="Product photos">
+              {displayImages.map((img, index) => (
+                <button
+                  key={img.publicId || `${img.url}-${index}`}
+                  type="button"
+                  className={`gallery-thumb${index === safeIndex ? ' active' : ''}`}
+                  onClick={() => setActiveIndex(index)}
+                  aria-label={`View photo ${index + 1}`}
+                  aria-current={index === safeIndex ? 'true' : undefined}
+                >
+                  <img src={img.url} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <div className="detail-info card">
           <h1>{product.title}</h1>

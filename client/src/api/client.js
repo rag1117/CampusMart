@@ -16,12 +16,18 @@ export function setStoredToken(token) {
 
 /**
  * Shared fetch wrapper for REST calls to the Express API.
+ * Supports both JSON payloads and multipart FormData uploads.
  */
 export async function apiRequest(path, options = {}) {
-  const headers = {
-    'Content-Type': 'application/json',
-    ...options.headers,
-  };
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  const headers = { ...options.headers };
+
+  if (isFormData) {
+    delete headers['Content-Type'];
+    delete headers['content-type'];
+  } else if (!headers['Content-Type'] && !headers['content-type']) {
+    headers['Content-Type'] = 'application/json';
+  }
 
   const token = getStoredToken();
   if (token) {

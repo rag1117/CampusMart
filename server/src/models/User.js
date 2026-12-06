@@ -22,7 +22,7 @@ const userSchema = new mongoose.Schema(
       trim: true,
       unique: true,
       sparse: true,
-      match: [/^(5900|5001)\d{4}$/, 'SAP ID must be 8 digits starting with 5900 or 5001'],
+      match: [/^(5900\d{5}|500\d{6})$/, 'Invalid UPES SAP ID format'],
     },
     password: {
       type: String,

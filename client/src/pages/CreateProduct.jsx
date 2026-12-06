@@ -9,10 +9,10 @@ function CreateProductPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  async function handleSubmit(form) {
+  async function handleSubmit({ fields, newFiles }) {
     setError('');
 
-    if (!form.title.trim() || !form.description.trim() || !form.category.trim()) {
+    if (!fields.title.trim() || !fields.description.trim() || !fields.category.trim()) {
       setError('Please fill in title, description, and category');
       return;
     }
@@ -20,12 +20,21 @@ function CreateProductPage() {
     setSubmitting(true);
 
     try {
+      const formData = new FormData();
+      formData.append('title', fields.title.trim());
+      formData.append('description', fields.description.trim());
+      formData.append('price', String(Number(fields.price)));
+      formData.append('category', fields.category.trim());
+      formData.append('condition', fields.condition);
+      formData.append('contactEmail', fields.contactEmail.trim());
+
+      for (const file of newFiles) {
+        formData.append('images', file);
+      }
+
       const data = await apiRequest('/products', {
         method: 'POST',
-        body: JSON.stringify({
-          ...form,
-          price: Number(form.price),
-        }),
+        body: formData,
       });
       navigate(`/products/${data.product._id}`);
     } catch (err) {

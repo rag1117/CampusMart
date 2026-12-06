@@ -1,6 +1,23 @@
 import mongoose from 'mongoose';
 
 const CONDITIONS = ['New', 'Like New', 'Good', 'Fair'];
+const MAX_IMAGES = 5;
+
+const productImageSchema = new mongoose.Schema(
+  {
+    url: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    publicId: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+  },
+  { _id: false }
+);
 
 const productSchema = new mongoose.Schema(
   {
@@ -32,10 +49,15 @@ const productSchema = new mongoose.Schema(
       enum: CONDITIONS,
       default: 'Good',
     },
-    imageUrl: {
-      type: String,
-      trim: true,
-      default: '',
+    images: {
+      type: [productImageSchema],
+      default: [],
+      validate: {
+        validator(value) {
+          return !Array.isArray(value) || value.length <= MAX_IMAGES;
+        },
+        message: `A listing can have at most ${MAX_IMAGES} images`,
+      },
     },
     seller: {
       type: mongoose.Schema.Types.ObjectId,

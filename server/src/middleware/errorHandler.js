@@ -34,7 +34,7 @@ export function errorHandler(err, req, res, next) {
   const status = err.statusCode || 500;
   let message = err.message || 'Internal server error';
 
-  if (/JWT_SECRET|mongodb(\+srv)?:\/\//i.test(message)) {
+  if (/JWT_SECRET|CLOUDINARY_|cloudinary:\/\/|mongodb(\+srv)?:\/\//i.test(message)) {
     message = 'Server configuration error';
   }
 

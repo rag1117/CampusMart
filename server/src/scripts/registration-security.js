@@ -9,33 +9,74 @@ import { connectDatabase } from '../config/db.js';
 import { User } from '../models/User.js';
 import { Product } from '../models/Product.js';
 import { getJwtSecret } from '../utils/token.js';
-import { generateStudentEmail } from '../../../shared/studentIdentity.js';
 
 const base = process.env.API_BASE || 'http://localhost:5001/api';
 
 const accounts = {
-  primary: { name: 'Anurag Security', sapId: '59009101', password: 'secret1' },
-  secondPrefix: { name: 'Anurag Security', sapId: '50019102', password: 'secret1' },
-  upper: { name: 'ANURAG Security', sapId: '59009111', password: 'secret1' },
-  title: { name: 'Anurag Security', sapId: '59009122', password: 'secret1' },
-  lower: { name: 'anurag Security', sapId: '50019133', password: 'secret1' },
-  duplicateBase: { name: 'Anurag Duplicate', sapId: '59009144', password: 'secret1' },
-  duplicateEmail: { name: 'Anurag Duplicate', sapId: '50019144', password: 'secret1' },
-  spaced: { name: '  Anurag    Spaced  ', sapId: '59009155', password: 'secret1' },
-  otherUser: { name: 'Priya Security', sapId: '50019166', password: 'secret1' },
+  primary: {
+    name: 'Anurag Security',
+    sapId: '590016341',
+    email: 'anurag.16341@stu.upes.ac.in',
+    password: 'secret1',
+  },
+  secondPrefix: {
+    name: 'Anurag Security',
+    sapId: '500123456',
+    email: 'anurag.23456@stu.upes.ac.in',
+    password: 'secret1',
+  },
+  upper: {
+    name: 'ANURAG Security',
+    sapId: '590091111',
+    email: 'anurag.91111@stu.upes.ac.in',
+    password: 'secret1',
+  },
+  title: {
+    name: 'Anurag Security',
+    sapId: '590091222',
+    email: 'Anurag.91222@STU.UPES.AC.IN',
+    password: 'secret1',
+  },
+  lower: {
+    name: 'anurag Security',
+    sapId: '500191333',
+    email: 'anurag.91333@stu.upes.ac.in',
+    password: 'secret1',
+  },
+  duplicateBase: {
+    name: 'Anurag Duplicate',
+    sapId: '590091444',
+    email: 'anurag.91444@stu.upes.ac.in',
+    password: 'secret1',
+  },
+  duplicateEmail: {
+    name: 'Anurag Duplicate',
+    sapId: '500191444',
+    email: 'anurag.91444@stu.upes.ac.in',
+    password: 'secret1',
+  },
+  spaced: {
+    name: '  Anurag    Spaced  ',
+    sapId: '590091555',
+    email: 'anurag.91555@stu.upes.ac.in',
+    password: 'secret1',
+  },
+  otherUser: {
+    name: 'Priya Security',
+    sapId: '500191666',
+    email: 'priya.91666@stu.upes.ac.in',
+    password: 'secret1',
+  },
 };
 
 const sapIds = Object.values(accounts).map((account) => account.sapId);
 
 function payload(account, overrides = {}) {
-  const name = overrides.name ?? account.name;
-  const sapId = overrides.sapId ?? account.sapId;
-  const email = overrides.email ?? generateStudentEmail(name, sapId);
   return {
-    name,
-    sapId,
+    name: overrides.name ?? account.name,
+    sapId: overrides.sapId ?? account.sapId,
     college: overrides.college ?? 'UPES',
-    email,
+    email: overrides.email ?? account.email,
     password: overrides.password === undefined ? account.password : overrides.password,
     confirmPassword:
       overrides.confirmPassword === undefined
@@ -88,36 +129,36 @@ async function run() {
     body: JSON.stringify(payload(accounts.primary)),
   });
   record(
-    'register SAP 5900',
+    'register SAP 5900 (9-digit)',
     created.status === 201 &&
-      created.data.user?.email === 'anurag.9101@stu.upes.ac.in' &&
+      created.data.user?.email === 'anurag.16341@stu.upes.ac.in' &&
       created.data.user?.college === 'UPES' &&
       !created.data.user?.password &&
       Boolean(created.data.token),
     created.data.message || created.data.user?.email || `status ${created.status}`
   );
 
-  const created5001 = await request('/auth/register', {
+  const created500 = await request('/auth/register', {
     method: 'POST',
     body: JSON.stringify(payload(accounts.secondPrefix)),
   });
   record(
-    'register SAP 5001',
-    created5001.status === 201 && created5001.data.user?.email === 'anurag.9102@stu.upes.ac.in',
-    created5001.data.message || ''
+    'register SAP 500 (9-digit)',
+    created500.status === 201 && created500.data.user?.email === 'anurag.23456@stu.upes.ac.in',
+    created500.data.message || ''
   );
 
   for (const [label, account, expected] of [
-    ['name ANURAG', accounts.upper, 'anurag.9111@stu.upes.ac.in'],
-    ['name Anurag', accounts.title, 'anurag.9122@stu.upes.ac.in'],
-    ['name anurag', accounts.lower, 'anurag.9133@stu.upes.ac.in'],
+    ['name ANURAG', accounts.upper, 'anurag.91111@stu.upes.ac.in'],
+    ['name Anurag + mixed email', accounts.title, 'anurag.91222@stu.upes.ac.in'],
+    ['name anurag', accounts.lower, 'anurag.91333@stu.upes.ac.in'],
   ]) {
     const response = await request('/auth/register', {
       method: 'POST',
       body: JSON.stringify(payload(account)),
     });
     record(
-      `email prefix ${label}`,
+      `email verification ${label}`,
       response.status === 201 && response.data.user?.email === expected,
       response.data.user?.email || response.data.message || ''
     );
@@ -131,11 +172,20 @@ async function run() {
     'normalize full name whitespace',
     spaced.status === 201 &&
       spaced.data.user?.name === 'Anurag Spaced' &&
-      spaced.data.user?.email === 'anurag.9155@stu.upes.ac.in',
+      spaced.data.user?.email === 'anurag.91555@stu.upes.ac.in',
     spaced.data.message || spaced.data.user?.name || ''
   );
 
-  const invalidSaps = ['12345678', '5900123', '590012345', '5900ABCD', '50001234', '60001234'];
+  const invalidSaps = [
+    '59001234',
+    '50012345',
+    '5900163410',
+    '5001234567',
+    '590116341',
+    '501123456',
+    '600012345',
+    '59001234A',
+  ];
   let invalidRejected = true;
   const invalidDetails = [];
   for (const sapId of invalidSaps) {
@@ -144,7 +194,7 @@ async function run() {
       body: JSON.stringify(
         payload(accounts.primary, {
           sapId,
-          email: 'anurag.0000@stu.upes.ac.in',
+          email: `anurag.${sapId.slice(-5)}@stu.upes.ac.in`,
         })
       ),
     });
@@ -153,11 +203,11 @@ async function run() {
       invalidDetails.push(`${sapId}:${response.status}`);
     }
   }
-  record('reject invalid SAP IDs', invalidRejected, invalidDetails.join(', '));
+  record('reject invalid SAP IDs (8-digit, 10-digit, bad prefixes)', invalidRejected, invalidDetails.join(', '));
 
   const missingName = await request('/auth/register', {
     method: 'POST',
-    body: JSON.stringify(payload(accounts.primary, { name: '   ', sapId: '59009177' })),
+    body: JSON.stringify(payload(accounts.primary, { name: '   ', sapId: '590091777' })),
   });
   record('reject missing name', missingName.status === 400, missingName.data.message || '');
 
@@ -169,21 +219,30 @@ async function run() {
 
   const otherCollege = await request('/auth/register', {
     method: 'POST',
-    body: JSON.stringify(payload(accounts.primary, { sapId: '59009188', college: 'Other College' })),
-  });
-  record(
-    'reject non-UPES college',
-    otherCollege.status === 400 && /UPES/.test(otherCollege.data.message || ''),
-    otherCollege.data.message || ''
-  );
-
-  const tampered = await request('/auth/register', {
-    method: 'POST',
     body: JSON.stringify(
-      payload(accounts.primary, { sapId: '59009199', email: 'attacker@evil.test' })
+      payload(accounts.primary, {
+        sapId: '590091888',
+        email: 'anurag.91888@stu.upes.ac.in',
+        college: 'Other College',
+      })
     ),
   });
-  record('reject altered email', tampered.status === 400, tampered.data.message || '');
+  record('reject non-UPES college', otherCollege.status === 400, otherCollege.data.message || '');
+
+  const badEmails = [
+    ['wrong digits', 'anurag.99999@stu.upes.ac.in'],
+    ['wrong first name', 'rahul.91999@stu.upes.ac.in'],
+    ['gmail', 'anurag.91999@gmail.com'],
+    ['lookalike domain', 'anurag.91999@evil-stu.upes.ac.in'],
+    ['invalid syntax', 'not-an-email'],
+  ];
+  for (const [label, email] of badEmails) {
+    const res = await request('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload(accounts.primary, { sapId: '590091999', email })),
+    });
+    record(`reject altered email (${label})`, res.status === 400, res.data.message || '');
+  }
 
   const duplicateBase = await request('/auth/register', {
     method: 'POST',
@@ -191,7 +250,12 @@ async function run() {
   });
   const duplicateSap = await request('/auth/register', {
     method: 'POST',
-    body: JSON.stringify(payload(accounts.duplicateBase, { name: 'Aditi Duplicate' })),
+    body: JSON.stringify(
+      payload(accounts.duplicateBase, {
+        name: 'Aditi Duplicate',
+        email: 'aditi.91444@stu.upes.ac.in',
+      })
+    ),
   });
   record(
     'reject duplicate SAP ID',
@@ -212,7 +276,11 @@ async function run() {
   const mismatch = await request('/auth/register', {
     method: 'POST',
     body: JSON.stringify(
-      payload(accounts.primary, { sapId: '59009170', confirmPassword: 'different' })
+      payload(accounts.primary, {
+        sapId: '590091700',
+        email: 'anurag.91700@stu.upes.ac.in',
+        confirmPassword: 'different',
+      })
     ),
   });
   record('reject password mismatch', mismatch.status === 400, mismatch.data.message || '');
@@ -220,7 +288,12 @@ async function run() {
   const emptyPassword = await request('/auth/register', {
     method: 'POST',
     body: JSON.stringify(
-      payload(accounts.primary, { sapId: '59009171', password: '', confirmPassword: '' })
+      payload(accounts.primary, {
+        sapId: '590091711',
+        email: 'anurag.91711@stu.upes.ac.in',
+        password: '',
+        confirmPassword: '',
+      })
     ),
   });
   record('reject empty password', emptyPassword.status === 400, emptyPassword.data.message || '');
@@ -228,7 +301,10 @@ async function run() {
   const privileged = await request('/auth/register', {
     method: 'POST',
     body: JSON.stringify({
-      ...payload(accounts.primary, { sapId: '59009172' }),
+      ...payload(accounts.primary, {
+        sapId: '590091722',
+        email: 'anurag.91722@stu.upes.ac.in',
+      }),
       role: 'admin',
     }),
   });
@@ -243,13 +319,13 @@ async function run() {
   record('password stored as bcrypt hash', hashOk);
   record(
     'stored email and college are canonical',
-    stored?.email === 'anurag.9101@stu.upes.ac.in' && stored?.college === 'UPES'
+    stored?.email === 'anurag.16341@stu.upes.ac.in' && stored?.college === 'UPES'
   );
 
   const login = await request('/auth/login', {
     method: 'POST',
     body: JSON.stringify({
-      email: 'anurag.9101@stu.upes.ac.in',
+      email: 'anurag.16341@stu.upes.ac.in',
       password: accounts.primary.password,
     }),
   });
@@ -258,7 +334,7 @@ async function run() {
   const badPassword = await request('/auth/login', {
     method: 'POST',
     body: JSON.stringify({
-      email: 'anurag.9101@stu.upes.ac.in',
+      email: 'anurag.16341@stu.upes.ac.in',
       password: 'wrong-password',
     }),
   });
